@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Op, Transaction, type WhereOptions } from 'sequelize';
 import { Sequelize } from 'sequelize-typescript';
@@ -229,6 +234,11 @@ export class WorkSessionsService {
   async removeForWorker(userId: string, id: string): Promise<void> {
     const worker = await this.getWorkerByUserId(userId);
     const workSession = await this.findOwnedSession(worker.id, id);
+
+    // Отработанная смена — уже история и доход: удалить можно только после возврата в план.
+    if (workSession.status === WorkSessionStatus.CONFIRMED) {
+      throw new ConflictException('Сначала верни смену в план, потом её можно удалить');
+    }
 
     await workSession.destroy();
   }

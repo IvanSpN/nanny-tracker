@@ -16,6 +16,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -349,6 +350,9 @@ export class WorkSessionsController {
   })
   @ApiNotFoundResponse({
     description: 'Смена не найдена',
+  })
+  @ApiConflictResponse({
+    description: 'Смена отработана: сначала нужно вернуть её в план',
   })
   remove(@Req() req: RequestWithUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.workSessionsService.removeForWorker(req.user.id, id);

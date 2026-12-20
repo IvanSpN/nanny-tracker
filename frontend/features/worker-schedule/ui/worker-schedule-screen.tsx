@@ -535,7 +535,7 @@ function Metric({
   );
 }
 
-type WorkSessionRowDialog = 'menu' | 'comment' | 'edit' | 'delete';
+type WorkSessionRowDialog = 'menu' | 'comment' | 'edit' | 'unconfirm' | 'delete';
 type WorkSessionAction = 'comment' | 'edit' | 'unconfirm' | 'delete';
 
 function WorkSessionRow({
@@ -571,13 +571,6 @@ function WorkSessionRow({
   };
 
   const handleAction = (action: WorkSessionAction) => {
-    if (action === 'unconfirm') {
-      setActiveDialog(null);
-      onToggle();
-
-      return;
-    }
-
     setActiveDialog(action);
   };
 
@@ -688,6 +681,13 @@ function WorkSessionRow({
         open={activeDialog === 'edit'}
         onOpenChange={handleDialogOpenChange('edit')}
       />
+      <UnconfirmWorkSessionDialog
+        session={session}
+        clientName={clientName}
+        onConfirm={onToggle}
+        open={activeDialog === 'unconfirm'}
+        onOpenChange={handleDialogOpenChange('unconfirm')}
+      />
       <DeleteWorkSessionDialog
         session={session}
         clientName={clientName}
@@ -737,7 +737,14 @@ function WorkSessionActionsSheet({
             </WorkSessionActionButton>
           )}
           <div role="separator" className="mx-2 my-1 h-px bg-border" />
-          <WorkSessionActionButton icon={Trash2} destructive onClick={() => onSelect('delete')}>
+          {/* Отработанную смену удаляем только через «Вернуть в план»: защита от случайного удаления истории. */}
+          <WorkSessionActionButton
+            icon={Trash2}
+            destructive
+            disabled={session.status === 'confirmed'}
+            hint={session.status === 'confirmed' ? 'Сначала верни смену в план' : undefined}
+            onClick={() => onSelect('delete')}
+          >
             Удалить смену
           </WorkSessionActionButton>
         </div>
@@ -749,25 +756,37 @@ function WorkSessionActionsSheet({
 function WorkSessionActionButton({
   icon: Icon,
   destructive = false,
+  disabled = false,
+  hint,
   onClick,
   children,
 }: {
   icon: LucideIcon;
   destructive?: boolean;
+  disabled?: boolean;
+  /** Подпись под действием: например, почему оно сейчас недоступно. */
+  hint?: string;
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       className={cn(
-        'flex h-12 w-full cursor-pointer items-center gap-3 rounded-md px-2 text-left text-base font-medium outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40 active:bg-accent',
-        destructive ? 'text-destructive' : 'text-foreground',
+        'flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-base font-medium outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/40',
+        disabled
+          ? 'cursor-not-allowed text-muted-foreground'
+          : 'cursor-pointer hover:bg-accent active:bg-accent',
+        !disabled && (destructive ? 'text-destructive' : 'text-foreground'),
       )}
       onClick={onClick}
     >
-      <Icon className="size-5 shrink-0" aria-hidden />
-      {children}
+      <Icon className={cn('size-5 shrink-0', disabled && 'opacity-60')} aria-hidden />
+      <span className="flex min-w-0 flex-col">
+        <span className={cn(disabled && 'opacity-60')}>{children}</span>
+        {hint && <span className="text-sm font-normal text-muted-foreground">{hint}</span>}
+      </span>
     </button>
   );
 }
@@ -1088,6 +1107,59 @@ function WorkSessionCommentDialog({
             </Button>
           </DialogFooter>
         </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Подтверждение «Вернуть в план»: это первый шаг к удалению отработанной смены,
+ * поэтому главная кнопка — «Отмена» (на телефоне она внизу, под пальцем).
+ */
+function UnconfirmWorkSessionDialog({
+  session,
+  clientName,
+  onConfirm,
+  open,
+  onOpenChange,
+}: {
+  session: WorkSession;
+  clientName: string;
+  onConfirm: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const confirm = () => {
+    onConfirm();
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Вернуть смену в план?</DialogTitle>
+          <DialogDescription className="text-base text-foreground">
+            {clientName}, {formatDay(parseDate(session.workDate))}, {formatHours(session.hours)} ·{' '}
+            {formatMoney(session.totalAmount)}
+          </DialogDescription>
+        </DialogHeader>
+
+        <p className="text-base text-muted-foreground">
+          Смена перестанет учитываться в доходе и статистике, пока ты снова не отметишь её
+          отработанной.
+        </p>
+
+        {/* DialogFooter на телефоне идёт снизу вверх: первая кнопка — самая нижняя. */}
+        <DialogFooter>
+          <Button type="button" size="lg" onClick={() => onOpenChange(false)}>
+            Отмена
+          </Button>
+          <Button type="button" size="lg" variant="outline" onClick={confirm}>
+            <Undo2 />
+            Вернуть в план
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
