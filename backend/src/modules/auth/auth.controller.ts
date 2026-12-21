@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Get, Req, UseGuards } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiNoContentResponse,
@@ -10,6 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { RegisterWorkerDto } from './dto/register-worker.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -83,6 +85,26 @@ export class AuthController {
   })
   me(@Req() req: RequestWithUser) {
     return this.authService.me(req.user.id);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Сменить свой пароль',
+  })
+  @ApiOkResponse({
+    description: 'Пароль изменён; возвращается текущий пользователь',
+  })
+  @ApiBadRequestResponse({
+    description: 'Текущий пароль неверный или новый совпадает с текущим',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'JWT-токен отсутствует или недействителен',
+  })
+  changePassword(@Req() req: RequestWithUser, @Body() dto: ChangePasswordDto) {
+    return this.authService.changePassword(req.user.id, dto);
   }
 
   @Get('worker-test')

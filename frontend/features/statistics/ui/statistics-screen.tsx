@@ -16,6 +16,7 @@ import { getApiErrorMessage } from '@/shared/api/http-client';
 import {
   addDays,
   addWeeks,
+  getStartOfWeek,
   formatDay,
   formatShortWeekday,
   parseDate,
@@ -982,13 +983,6 @@ function groupByClient(sessions: WorkSession[]) {
 
 function sum(values: number[]) {
   return values.reduce((total, value) => total + value, 0);
-}
-
-function getStartOfWeek(date: Date) {
-  const day = date.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-
-  return addDays(new Date(date.getFullYear(), date.getMonth(), date.getDate()), diff);
 }
 
 function getMonthStart(date: Date) {

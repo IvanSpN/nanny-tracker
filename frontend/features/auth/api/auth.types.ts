@@ -22,3 +22,8 @@ export type AuthResponse = AuthSession & {
 };
 
 export type MeResponse = SessionUser;
+
+export type ChangePasswordRequest = {
+  oldPassword: string;
+  newPassword: string;
+};

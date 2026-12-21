@@ -1,5 +1,11 @@
 import { apiRequest } from '@/shared/api/http-client';
-import type { AuthResponse, LoginRequest, MeResponse, RegisterWorkerRequest } from './auth.types';
+import type {
+  AuthResponse,
+  ChangePasswordRequest,
+  LoginRequest,
+  MeResponse,
+  RegisterWorkerRequest,
+} from './auth.types';
 
 export const authApi = {
   login: (data: LoginRequest) =>
@@ -17,5 +23,10 @@ export const authApi = {
   me: () =>
     apiRequest<MeResponse>('/auth/me', {
       method: 'GET',
+    }),
+  changePassword: (data: ChangePasswordRequest) =>
+    apiRequest<MeResponse>('/auth/change-password', {
+      method: 'POST',
+      body: data,
     }),
 };

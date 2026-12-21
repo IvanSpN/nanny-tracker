@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -16,6 +17,7 @@ import { WorkersService } from '../workers/workers.service';
 import { RegisterWorkerDto } from './dto/register-worker.dto';
 import { JwtPayload } from './types/jwt-payload';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtService } from '@nestjs/jwt';
 import { RefreshToken } from './models/refresh-token.model';
 
@@ -164,6 +166,30 @@ export class AuthService {
     }
 
     return this.toAuthUser(user);
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.usersService.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    // 400, а не 401: на 401 фронт пытается обновить токен и может выкинуть из приложения.
+    const isOldPasswordValid = await bcrypt.compare(dto.oldPassword, user.passwordHash);
+
+    if (!isOldPasswordValid) {
+      throw new BadRequestException('Текущий пароль указан неверно');
+    }
+
+    if (dto.oldPassword === dto.newPassword) {
+      throw new BadRequestException('Новый пароль должен отличаться от текущего');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    await this.usersService.updatePassword(user.id, passwordHash);
+
+    return { ...this.toAuthUser(user), isInitialPasswordChanged: true };
   }
 
   private async issueTokens(userId: string, role: UserRole) {

@@ -36,6 +36,14 @@ export function addWeeks(date: Date, weeks: number) {
   return addDays(date, weeks * 7);
 }
 
+/** Понедельник недели, в которую попадает дата (время обнулено). */
+export function getStartOfWeek(date: Date) {
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+
+  return addDays(new Date(date.getFullYear(), date.getMonth(), date.getDate()), diff);
+}
+
 export function getWeekDays(weekStart: Date) {
   return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 }

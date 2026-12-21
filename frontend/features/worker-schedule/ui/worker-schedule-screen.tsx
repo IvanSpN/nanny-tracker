@@ -60,6 +60,7 @@ import { getApiErrorMessage } from '@/shared/api/http-client';
 import {
   addDays,
   addWeeks,
+  getStartOfWeek,
   formatDay,
   formatDayRange,
   formatFullWeekday,
@@ -1598,13 +1599,6 @@ function getIsoWeekday(date: Date) {
   const day = date.getDay();
 
   return day === 0 ? 7 : day;
-}
-
-function getStartOfWeek(date: Date) {
-  const day = date.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-
-  return addDays(new Date(date.getFullYear(), date.getMonth(), date.getDate()), diff);
 }
 
 function getWeekStripDayTone(day: Date, isToday: boolean) {
