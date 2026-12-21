@@ -45,6 +45,7 @@ import {
   useUpdateClientMutation,
 } from '@/entities/client/api/client.mutations';
 import { useClientsQuery } from '@/entities/client/api/client.queries';
+import { ClientReportDialog } from '@/features/client-report/ui/client-report-dialog';
 import type {
   ClientCredentials,
   ClientSpecialDay,
@@ -226,6 +227,7 @@ function ClientDetails({ client }: { client: WorkerClient }) {
             <EditClientDialog client={client} />
           </div>
         </div>
+        <ClientReportDialog client={client} />
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
