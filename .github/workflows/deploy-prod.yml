@@ -61,7 +61,9 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
+          # Один тип ключа = одно подключение: без -t keyscan открывает по подключению на каждый тип,
+          # и вместе с ssh это упирается в rate limit ufw (LIMIT 22/tcp) на сервере.
+          ssh-keyscan -t ed25519 -H "${{ secrets.SERVER_HOST }}" >> ~/.ssh/known_hosts
 
       - name: Deploy on server
         run: |
