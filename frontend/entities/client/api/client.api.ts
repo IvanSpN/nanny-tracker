@@ -33,12 +33,6 @@ export const clientApi = {
     return clients.map(mapClient);
   },
 
-  getCurrentClient: async () => {
-    const client = await apiRequest<WorkerClientDto>('/clients/me');
-
-    return mapClient(client);
-  },
-
   createClient: async (payload: CreateClientPayload): Promise<CreateClientResponse> => {
     const response = await apiRequest<CreateClientResponseDto>('/clients', {
       method: 'POST',

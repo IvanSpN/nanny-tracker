@@ -22,7 +22,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { LoadingStatus } from '@/components/ui/spinner';
-import { useCurrentClientQuery } from '@/entities/client/api/client.queries';
 import { logout } from '@/entities/session/model/logout';
 import { useSessionStore } from '@/entities/session/model/use-session-store';
 import { useWorkSessionsQuery } from '@/entities/work-session/api/work-session.queries';
@@ -76,32 +75,20 @@ export function ClientCabinetScreen() {
   const clientTab = useNavigationStore((state) => state.clientTab);
   const setClientTab = useNavigationStore((state) => state.setClientTab);
   const user = useSessionStore((state) => state.user);
-  const currentClientQuery = useCurrentClientQuery();
-  const client = currentClientQuery.data;
 
   return (
     // Снизу — место под нижнее меню и полоску «домой», сверху — под Dynamic Island.
     <div className="min-h-dvh bg-app-surface pb-[calc(6rem+env(safe-area-inset-bottom))] text-foreground">
       <main className="mx-auto w-full max-w-3xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 sm:px-6">
         <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-muted-foreground">Кабинет клиента</p>
-            {currentClientQuery.isPending ? (
-              <Skeleton className="my-1 h-7 w-40" />
-            ) : (
-              <h1 className="text-2xl font-semibold tracking-normal break-words">
-                {client?.name ?? 'Клиент'}
-              </h1>
-            )}
-          </div>
+          {/* Имя клиента не показываем: это то, как его записала няня. */}
+          <h1 className="min-w-0 self-center text-2xl font-semibold tracking-normal">
+            Кабинет клиента
+          </h1>
           <Button variant="outline" size="lg" className="shrink-0 px-4" onClick={logout}>
             Выйти
           </Button>
         </div>
-
-        {currentClientQuery.isError && (
-          <ErrorBox>{getApiErrorMessage(currentClientQuery.error)}</ErrorBox>
-        )}
 
         {clientTab === 'week' && user?.isInitialPasswordChanged === false && (
           <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-warning/25 bg-warning/10 px-4 py-3">
@@ -234,7 +221,8 @@ function ClientWeek() {
       </div>
 
       {weekOffset < 0 && (
-        <Button variant="ghost" className="mb-3 h-11 w-full" onClick={() => goToWeek(0)}>
+        <Button variant="outline" size="lg" className="mb-3 w-full" onClick={() => goToWeek(0)}>
+          <CalendarDays />
           Вернуться к текущей неделе
         </Button>
       )}
@@ -252,18 +240,13 @@ function ClientWeek() {
         />
         <WeekMetric
           icon={Banknote}
-          title="К оплате"
+          title="К оплате за неделю"
           value={formatMoney(weekTotalAmount)}
           isLoading={isLoading}
-          footnote={
-            weekExpensesAmount > 0 ? (
-              // Переносим строку только между частями, а не посреди суммы.
-              <>
-                <span className="whitespace-nowrap">работа {formatMoney(weekWorkAmount)}</span>{' '}
-                <span className="whitespace-nowrap">+ траты {formatMoney(weekExpensesAmount)}</span>
-              </>
-            ) : undefined
-          }
+          breakdown={[
+            { label: 'Работа', value: formatMoney(weekWorkAmount) },
+            { label: 'Доп. траты', value: formatMoney(weekExpensesAmount) },
+          ]}
         />
       </div>
 
@@ -330,9 +313,6 @@ function ClientDay({
     );
   }
 
-  const dayHours = sum(sessions.map((session) => session.hours));
-  const dayTotal = sum(sessions.map((session) => session.totalAmount));
-
   return (
     <section
       aria-current={isToday ? 'date' : undefined}
@@ -341,12 +321,7 @@ function ClientDay({
         isToday && 'ring-2 ring-primary/40',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        {title}
-        <p className="shrink-0 text-right text-sm font-semibold whitespace-nowrap text-success tabular-nums">
-          {formatHours(dayHours)} · {formatMoney(dayTotal)}
-        </p>
-      </div>
+      {title}
 
       <div className="mt-2 space-y-2">
         {sessions.map((session) => (
@@ -388,33 +363,41 @@ function ClientDay({
   );
 }
 
+/** Карточка недельного итога: иконка, заголовок и значение по центру, под ним — разбивка. */
 function WeekMetric({
   icon: Icon,
   title,
   value,
-  footnote,
+  breakdown,
   isLoading,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   value: string;
-  footnote?: React.ReactNode;
+  breakdown?: { label: string; value: string }[];
   isLoading: boolean;
 }) {
   return (
-    <Card>
-      <CardContent className="p-3">
+    <Card className="h-full">
+      <CardContent className="flex h-full flex-col items-center justify-center p-3 text-center">
         <div className="mb-2 flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Icon className="size-4" />
         </div>
-        <p className="text-xs font-medium text-muted-foreground">{title}</p>
+        <p className="text-xs leading-snug font-medium text-muted-foreground">{title}</p>
         {isLoading ? (
           <Skeleton className="mt-1 h-7 w-24" />
         ) : (
           <p className="text-xl font-semibold whitespace-nowrap tabular-nums">{value}</p>
         )}
-        {!isLoading && footnote && (
-          <p className="mt-1 text-xs leading-snug text-muted-foreground">{footnote}</p>
+        {!isLoading && breakdown && (
+          <dl className="mt-2 w-full space-y-0.5 border-t border-border/60 pt-2 text-xs">
+            {breakdown.map((row) => (
+              <div key={row.label} className="flex items-baseline justify-between gap-2">
+                <dt className="text-muted-foreground">{row.label}</dt>
+                <dd className="font-medium whitespace-nowrap tabular-nums">{row.value}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </CardContent>
     </Card>

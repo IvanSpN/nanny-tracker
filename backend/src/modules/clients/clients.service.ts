@@ -34,6 +34,14 @@ type ClientResponse = {
   isInitialPasswordChanged: boolean;
 };
 
+/** Что клиент видит о себе: без имени, телефона, ставок и комментария — это записи няни. */
+type ClientSelfResponse = {
+  id: string;
+  login: string | null;
+  isActive: boolean;
+  isInitialPasswordChanged: boolean;
+};
+
 type ClientSpecialDayResponse = {
   weekday: number;
   rate: string;
@@ -141,7 +149,7 @@ export class ClientsService {
     return this.toClientResponse(client);
   }
 
-  async findOneForClientUser(userId: string): Promise<ClientResponse> {
+  async findOneForClientUser(userId: string): Promise<ClientSelfResponse> {
     const client = await this.clientModel.findOne({
       where: {
         userId,
@@ -153,7 +161,12 @@ export class ClientsService {
       throw new NotFoundException('Клиент не найден');
     }
 
-    return this.toClientResponse(client);
+    return {
+      id: client.id,
+      login: client.account?.login ?? null,
+      isActive: client.isActive,
+      isInitialPasswordChanged: client.account?.isInitialPasswordChanged ?? true,
+    };
   }
 
   async updateForWorker(userId: string, id: string, dto: UpdateClientDto): Promise<ClientResponse> {

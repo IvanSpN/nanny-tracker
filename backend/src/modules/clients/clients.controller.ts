@@ -182,8 +182,17 @@ export class ClientsController {
     summary: 'Получить профиль текущего клиента',
   })
   @ApiOkResponse({
-    description: 'Профиль текущего клиента',
-    schema: clientResponseSchema,
+    description:
+      'Профиль текущего клиента. Имя, телефон, ставки и комментарий не отдаются — это записи няни.',
+    schema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        login: { type: 'string', nullable: true, example: 'client_3sgyzdetb4' },
+        isActive: { type: 'boolean', example: true },
+        isInitialPasswordChanged: { type: 'boolean', example: false },
+      },
+    },
   })
   @ApiUnauthorizedResponse({
     description: 'JWT-токен отсутствует или недействителен',

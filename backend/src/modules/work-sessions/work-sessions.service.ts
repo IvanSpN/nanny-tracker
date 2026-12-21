@@ -119,13 +119,18 @@ export class WorkSessionsService {
   ): Promise<WorkSessionResponse[]> {
     if (role === 'client') {
       const client = await this.findClientByUserId(userId);
-      // Клиент видит только отработанные смены и без комментариев: комментарий — заметка няни для себя.
+      // Клиент видит только отработанные смены, без комментариев (заметка няни для себя)
+      // и без имени, под которым няня записала клиента.
       const workSessions = await this.findAllForOwner(
         { clientId: client.id, status: WorkSessionStatus.CONFIRMED },
         query,
       );
 
-      return workSessions.map((workSession) => ({ ...workSession, comment: null }));
+      return workSessions.map((workSession) => ({
+        ...workSession,
+        client: { id: workSession.client.id, name: '' },
+        comment: null,
+      }));
     }
 
     return this.findAllForWorker(userId, query);

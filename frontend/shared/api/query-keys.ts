@@ -8,7 +8,6 @@ export const queryKeys = {
   },
   clients: {
     all: ['clients'] as const,
-    me: ['clients', 'me'] as const,
     detail: (id: string) => ['clients', id] as const,
   },
   workSessions: {
