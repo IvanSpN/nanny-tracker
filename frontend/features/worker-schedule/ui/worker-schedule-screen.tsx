@@ -74,6 +74,7 @@ import {
 } from '@/shared/lib/date';
 import { formatHours, formatMoney } from '@/shared/lib/money';
 import { cn } from '@/shared/lib/utils';
+import { FestiveEmoji } from '@/shared/ui/festive';
 
 const WORK_SESSION_COMMENT_MAX_LENGTH = 240;
 const WORK_SESSION_EXPENSE_DESCRIPTION_MAX_LENGTH = 120;
@@ -398,7 +399,10 @@ export function WorkerScheduleScreen() {
 
                   {!isScheduleLoading && daySessions.length === 0 && (
                     <div className="rounded-md border border-dashed border-border px-3 py-4 text-center">
-                      <p className="text-sm text-muted-foreground">Свободный день</p>
+                      <p className="text-sm text-muted-foreground">
+                        Свободный день
+                        <FestiveEmoji />
+                      </p>
                     </div>
                   )}
 

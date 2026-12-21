@@ -16,6 +16,7 @@ import {
   type RegisterWorkerFormValues,
 } from '@/features/auth/model/schemas';
 import { getApiErrorMessage } from '@/shared/api/http-client';
+import { FestiveHat } from '@/shared/ui/festive';
 
 export function AuthScreen() {
   const loginMutation = useLoginMutation();
@@ -45,8 +46,9 @@ export function AuthScreen() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <div className="relative flex size-12 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <HeartHandshake className="size-6" />
+            <FestiveHat />
           </div>
           <div>
             <p className="text-sm font-medium text-muted-foreground">Nanny Work Tracker</p>

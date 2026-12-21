@@ -39,6 +39,7 @@ import {
 } from '@/shared/lib/date';
 import { formatHours, formatMoney } from '@/shared/lib/money';
 import { cn } from '@/shared/lib/utils';
+import { FestiveEmoji, FestiveGarland, FestiveSnow, FestiveToggle } from '@/shared/ui/festive';
 import { useNavigationStore, type ClientTab } from '@/shared/store/use-navigation-store';
 
 const passwordSchema = z
@@ -80,6 +81,7 @@ export function ClientCabinetScreen() {
     // Снизу — место под нижнее меню и полоску «домой», сверху — под Dynamic Island.
     <div className="min-h-dvh bg-app-surface pb-[calc(6rem+env(safe-area-inset-bottom))] text-foreground">
       <main className="mx-auto w-full max-w-3xl px-4 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-5 sm:px-6">
+        <FestiveGarland className="-mx-4 -mt-5 mb-3 sm:-mx-6" />
         <div className="mb-4 flex items-start justify-between gap-3">
           {/* Имя клиента не показываем: это то, как его записала няня. */}
           <h1 className="min-w-0 self-center text-2xl font-semibold tracking-normal">
@@ -112,6 +114,8 @@ export function ClientCabinetScreen() {
         {clientTab === 'week' && <ClientWeek />}
         {clientTab === 'profile' && <ClientProfile />}
       </main>
+
+      <FestiveSnow />
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur">
         <div className="mx-auto grid max-w-md grid-cols-2 gap-1">
@@ -308,7 +312,10 @@ function ClientDay({
         )}
       >
         {title}
-        <span className="shrink-0 text-sm text-muted-foreground">нет смены</span>
+        <span className="shrink-0 text-sm text-muted-foreground">
+          нет смены
+          <FestiveEmoji emoji="❄️" />
+        </span>
       </section>
     );
   }
@@ -493,6 +500,8 @@ function ClientProfile() {
           </Button>
         </form>
       </section>
+
+      <FestiveToggle />
 
       <Button variant="outline" size="lg" className="w-full" onClick={logout}>
         <LogOut />

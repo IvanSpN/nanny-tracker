@@ -20,6 +20,7 @@ import { getApiErrorMessage } from '@/shared/api/http-client';
 import { cn } from '@/shared/lib/utils';
 import { useNavigationStore } from '@/shared/store/use-navigation-store';
 import { accentPalettes, useThemeStore, type AccentColor } from '@/shared/store/use-theme-store';
+import { FestiveToggle } from '@/shared/ui/festive';
 
 const workerProfileSchema = z.object({
   name: z.string().trim().min(2, 'Укажите имя'),
@@ -164,6 +165,8 @@ export function ProfileScreen() {
               onCheckedChange={(checked) => setThemeMode(checked ? 'dark' : 'light')}
             />
           </div>
+
+          <FestiveToggle className="-mt-2 mb-5" />
 
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(accentPalettes) as AccentColor[]).map((color) => {

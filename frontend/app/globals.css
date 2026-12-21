@@ -407,3 +407,66 @@ summary,
     animation: none;
   }
 }
+
+/* Новогоднее оформление (shared/ui/festive): лампочки гирлянды и снег. */
+.festive-bulb-glass {
+  background: var(--bulb);
+  box-shadow: 0 0 6px 1px color-mix(in oklch, var(--bulb) 70%, transparent);
+}
+
+.festive-bulb {
+  animation: festive-blink 2.4s ease-in-out infinite;
+}
+
+@keyframes festive-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.festive-snowflake {
+  position: absolute;
+  top: 0;
+  color: #93c5fd;
+  line-height: 1;
+  text-shadow:
+    0 0 1px rgb(30 64 175 / 0.45),
+    0 0 4px rgb(255 255 255 / 0.9);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation-name: festive-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: both;
+}
+
+.dark .festive-snowflake {
+  color: #ffffff;
+  text-shadow: none;
+}
+
+@keyframes festive-snow-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -5vh, 0) rotate(0deg);
+  }
+
+  10% {
+    opacity: 0.9;
+  }
+
+  85% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift), 102vh, 0) rotate(200deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .festive-bulb {
+    animation: none;
+  }
+}

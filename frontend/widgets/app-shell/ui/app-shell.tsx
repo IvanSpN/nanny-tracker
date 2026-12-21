@@ -16,6 +16,7 @@ import { WorkerScheduleScreen } from '@/features/worker-schedule/ui/worker-sched
 import { YearRecapHost } from '@/features/year-recap/ui/year-recap-entry';
 import { ApiError } from '@/shared/api/http-client';
 import { cn } from '@/shared/lib/utils';
+import { FestiveGarland, FestiveHat, FestiveSnow } from '@/shared/ui/festive';
 import { useNavigationStore, type WorkerTab } from '@/shared/store/use-navigation-store';
 
 const workerNavigation: Array<{
@@ -102,8 +103,9 @@ export function AppShell() {
         <aside className="hidden w-64 shrink-0 py-4 md:block">
           <div className="sticky top-4 rounded-lg border border-border bg-card p-3 shadow-xs">
             <div className="mb-6 flex items-center gap-3 px-2 py-2">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div className="relative flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <HeartHandshake className="size-5" />
+                <FestiveHat />
               </div>
               <div>
                 <p className="text-sm font-semibold">Nanny Tracker</p>
@@ -134,9 +136,11 @@ export function AppShell() {
 
         {/* Снизу — место под нижнее меню и полоску «домой», сверху — под Dynamic Island. */}
         <main className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-[calc(2rem+env(safe-area-inset-bottom))]">
+          <FestiveGarland />
           <WorkerScreenContent activeTab={workerTab} />
         </main>
 
+        <FestiveSnow />
         <YearRecapHost />
 
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden">
@@ -173,8 +177,9 @@ function AppLoadingScreen() {
       className="loading-screen-fade-in flex min-h-dvh flex-col items-center justify-center gap-4 px-4"
       aria-busy="true"
     >
-      <div className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
+      <div className="relative flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
         <HeartHandshake className="size-7" />
+        <FestiveHat className="w-8" />
       </div>
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
         <Spinner />

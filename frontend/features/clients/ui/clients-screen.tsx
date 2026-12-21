@@ -64,6 +64,7 @@ import { getWeekdayLabel, WEEKDAY_OPTIONS } from '@/shared/lib/date';
 import { formatMoney } from '@/shared/lib/money';
 import { copyText } from '@/shared/lib/copy-text';
 import { cn } from '@/shared/lib/utils';
+import { FestiveEmoji } from '@/shared/ui/festive';
 
 export function ClientsScreen() {
   const clientsQuery = useClientsQuery();
@@ -153,7 +154,10 @@ function ClientList({
   if (clients.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-border bg-card px-4 py-8 text-center">
-        <p className="font-medium">Клиентов пока нет</p>
+        <p className="font-medium">
+          Клиентов пока нет
+          <FestiveEmoji />
+        </p>
         <p className="mt-1 text-sm text-muted-foreground">
           Создай первого клиента через кнопку выше.
         </p>
