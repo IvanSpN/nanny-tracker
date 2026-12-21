@@ -43,6 +43,20 @@ export function useResetClientPasswordMutation() {
   });
 }
 
+export function useUpdateClientLoginMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, login }: { clientId: string; login: string }) =>
+      clientApi.updateLogin(clientId, login),
+    onSuccess: (updatedClient) => {
+      queryClient.setQueryData<WorkerClient[]>(queryKeys.clients.all, (clients = []) =>
+        clients.map((client) => (client.id === updatedClient.id ? updatedClient : client)),
+      );
+    },
+  });
+}
+
 export function useUpdateClientMutation() {
   const queryClient = useQueryClient();
 

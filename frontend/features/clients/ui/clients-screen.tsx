@@ -2,7 +2,17 @@
 
 import * as React from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, KeyRound, Pencil, Plus, Search, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  Copy,
+  KeyRound,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { Controller, useFieldArray, useForm, useWatch, type UseFormReturn } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +41,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   useCreateClientMutation,
   useResetClientPasswordMutation,
+  useUpdateClientLoginMutation,
   useUpdateClientMutation,
 } from '@/entities/client/api/client.mutations';
 import { useClientsQuery } from '@/entities/client/api/client.queries';
@@ -50,6 +61,7 @@ import {
 import { getApiErrorMessage } from '@/shared/api/http-client';
 import { getWeekdayLabel, WEEKDAY_OPTIONS } from '@/shared/lib/date';
 import { formatMoney } from '@/shared/lib/money';
+import { copyText } from '@/shared/lib/copy-text';
 import { cn } from '@/shared/lib/utils';
 
 export function ClientsScreen() {
@@ -212,15 +224,11 @@ function ClientDetails({ client }: { client: WorkerClient }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <EditClientDialog client={client} />
-            <Button
-              variant="outline"
-              size="sm"
-              loading={resetPasswordMutation.isPending}
-              onClick={resetPassword}
-            >
-              <KeyRound />
-              {resetPasswordMutation.isPending ? 'Сбрасываем...' : 'Сбросить пароль'}
-            </Button>
+            <ResetPasswordDialog
+              clientName={client.name}
+              isPending={resetPasswordMutation.isPending}
+              onConfirm={resetPassword}
+            />
           </div>
         </div>
       </section>
@@ -278,8 +286,9 @@ function ClientDetails({ client }: { client: WorkerClient }) {
           <ShieldCheck className="size-4 text-primary" />
           <h3 className="font-semibold">Доступ клиента</h3>
         </div>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Логин и пароль показываются только после создания клиента или сброса пароля.
+        {client.login && <ClientLoginRow client={client} login={client.login} />}
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          Пароль показывается только после создания клиента или сброса пароля.
         </p>
         <div className="mt-3">
           <Badge variant={client.isInitialPasswordChanged ? 'success' : 'warning'}>
@@ -894,6 +903,206 @@ function SpecialDaysFields({
         </div>
       )}
     </div>
+  );
+}
+
+/** Логин клиента в карточке: виден всегда, копируется и меняется отдельными кнопками (44 px). */
+function ClientLoginRow({ client, login }: { client: WorkerClient; login: string }) {
+  const [copyState, setCopyState] = React.useState<'idle' | 'copied' | 'failed'>('idle');
+
+  React.useEffect(() => {
+    if (copyState === 'idle') {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setCopyState('idle'), 2000);
+
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  const copyLogin = async () => {
+    setCopyState((await copyText(login)) ? 'copied' : 'failed');
+  };
+
+  return (
+    <div className="rounded-md bg-muted/70 px-3 py-2">
+      <p className="text-sm text-muted-foreground">Логин</p>
+      <p className="font-mono text-lg font-semibold break-all select-all">{login}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          aria-label="Скопировать логин"
+          onClick={() => void copyLogin()}
+        >
+          {copyState === 'copied' ? <Check /> : <Copy />}
+          {copyState === 'copied' ? 'Готово' : copyState === 'failed' ? 'Не вышло' : 'Копировать'}
+        </Button>
+        <ChangeClientLoginDialog client={client} login={login} />
+      </div>
+    </div>
+  );
+}
+
+const CLIENT_LOGIN_PATTERN = /^[a-z0-9._-]{3,32}$/;
+
+/** Смена логина клиента нянёй. Пароль клиента при этом не меняется. */
+function ChangeClientLoginDialog({ client, login }: { client: WorkerClient; login: string }) {
+  const [open, setOpen] = React.useState(false);
+  const [value, setValue] = React.useState(login);
+  const [formatError, setFormatError] = React.useState<string | null>(null);
+  const updateLoginMutation = useUpdateClientLoginMutation();
+
+  const save = async () => {
+    const nextLogin = value.trim().toLowerCase();
+
+    if (!CLIENT_LOGIN_PATTERN.test(nextLogin)) {
+      setFormatError('3–32 символа: латинские буквы, цифры, точка, дефис или подчёркивание');
+      return;
+    }
+
+    setFormatError(null);
+
+    try {
+      await updateLoginMutation.mutateAsync({ clientId: client.id, login: nextLogin });
+      setOpen(false);
+    } catch {
+      // Ошибка (например, «логин занят») показывается из состояния мутации.
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (nextOpen) {
+          setValue(login);
+          setFormatError(null);
+          updateLoginMutation.reset();
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" size="lg">
+          <Pencil />
+          Изменить
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Логин клиента</DialogTitle>
+          <DialogDescription>
+            {client.name}. Пароль не изменится — после смены отправь клиенту новый логин.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          className="space-y-3"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <div className="space-y-2">
+            <Label htmlFor="client-login">Новый логин</Label>
+            <Input
+              id="client-login"
+              className="h-11 font-mono"
+              value={value}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={formatError ? true : undefined}
+              onChange={(event) => setValue(event.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">
+              Латинские буквы, цифры, точка, дефис, подчёркивание. Например: anna.petrova
+            </p>
+            {formatError && <p className="text-sm text-destructive">{formatError}</p>}
+            {updateLoginMutation.error && (
+              <p className="text-sm text-destructive">
+                {getApiErrorMessage(updateLoginMutation.error)}
+              </p>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={updateLoginMutation.isPending}
+              onClick={() => setOpen(false)}
+            >
+              Отмена
+            </Button>
+            <Button type="submit" size="lg" loading={updateLoginMutation.isPending}>
+              Сохранить
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * Подтверждение сброса пароля: после сброса старый пароль клиента перестаёт работать.
+ * Главная кнопка — «Отмена» (на телефоне DialogFooter идёт снизу вверх: первая — нижняя).
+ */
+function ResetPasswordDialog({
+  clientName,
+  isPending,
+  onConfirm,
+}: {
+  clientName: string;
+  isPending: boolean;
+  onConfirm: () => Promise<void>;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" loading={isPending}>
+          <KeyRound />
+          {isPending ? 'Сбрасываем...' : 'Сбросить пароль'}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Сбросить пароль клиента?</DialogTitle>
+          <DialogDescription className="text-base text-foreground">{clientName}</DialogDescription>
+        </DialogHeader>
+
+        <p className="text-base text-muted-foreground">
+          Старый пароль перестанет работать сразу. Новый временный пароль покажем один раз — его
+          нужно будет отправить клиенту.
+        </p>
+
+        <DialogFooter>
+          <Button type="button" size="lg" disabled={isPending} onClick={() => setOpen(false)}>
+            Отмена
+          </Button>
+          <Button
+            type="button"
+            size="lg"
+            variant="outline"
+            className="text-destructive"
+            loading={isPending}
+            onClick={() => {
+              void onConfirm().finally(() => setOpen(false));
+            }}
+          >
+            Сбросить пароль
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

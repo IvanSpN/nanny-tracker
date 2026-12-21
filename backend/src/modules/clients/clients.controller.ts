@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
@@ -25,6 +26,7 @@ import { Request } from 'express';
 import { ClientsService } from './clients.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
+import { UpdateClientLoginDto } from './dto/update-client-login.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -88,6 +90,12 @@ const clientResponseSchema = {
     isActive: {
       type: 'boolean',
       example: true,
+    },
+    login: {
+      type: 'string',
+      nullable: true,
+      example: 'client_3sgyzdetb4',
+      description: 'Логин клиента для входа',
     },
     isInitialPasswordChanged: {
       type: 'boolean',
@@ -244,6 +252,42 @@ export class ClientsController {
     @Body() updateClientDto: UpdateClientDto,
   ) {
     return this.clientsService.updateForWorker(req.user.id, id, updateClientDto);
+  }
+
+  @Patch(':id/login')
+  @ApiOperation({
+    summary: 'Изменить логин своего клиента',
+  })
+  @ApiParam({
+    name: 'id',
+    format: 'uuid',
+    description: 'ID клиента',
+  })
+  @ApiOkResponse({
+    description: 'Логин изменён; пароль клиента остаётся прежним',
+    schema: clientResponseSchema,
+  })
+  @ApiBadRequestResponse({
+    description: 'Логин не подходит по формату',
+  })
+  @ApiConflictResponse({
+    description: 'Логин уже занят',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'JWT-токен отсутствует или недействителен',
+  })
+  @ApiForbiddenResponse({
+    description: 'Доступ разрешён только пользователям с ролью worker',
+  })
+  @ApiNotFoundResponse({
+    description: 'Клиент не найден',
+  })
+  updateLogin(
+    @Req() req: RequestWithUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateClientLoginDto,
+  ) {
+    return this.clientsService.updateLoginForWorker(req.user.id, id, dto);
   }
 
   @Post(':id/reset-password')

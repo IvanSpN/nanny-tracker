@@ -17,6 +17,7 @@ type WorkerClientDto = {
   phone: string | null;
   notes: string | null;
   isActive: boolean;
+  login: string | null;
   isInitialPasswordChanged: boolean;
 };
 
@@ -48,6 +49,15 @@ export const clientApi = {
       client: mapClient(response.client),
       credentials: response.credentials,
     };
+  },
+
+  updateLogin: async (clientId: string, login: string) => {
+    const client = await apiRequest<WorkerClientDto>(`/clients/${clientId}/login`, {
+      method: 'PATCH',
+      body: { login },
+    });
+
+    return mapClient(client);
   },
 
   resetPassword: (clientId: string) =>

@@ -12,6 +12,8 @@ export type WorkerClient = {
   phone: string | null;
   notes: string | null;
   isActive: boolean;
+  /** Логин клиента для входа; null — если у клиента нет учётки. */
+  login: string | null;
   isInitialPasswordChanged: boolean;
 };
 

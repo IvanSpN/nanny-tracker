@@ -42,6 +42,10 @@ export class UsersService {
     );
   }
 
+  async updateLogin(userId: string, login: string): Promise<void> {
+    await this.userModel.update({ login }, { where: { id: userId } });
+  }
+
   async updatePassword(
     userId: string,
     passwordHash: string,

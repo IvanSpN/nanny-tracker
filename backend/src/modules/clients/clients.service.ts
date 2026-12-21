@@ -10,6 +10,7 @@ import { Sequelize } from 'sequelize-typescript';
 import * as bcrypt from 'bcryptjs';
 import { CreateClientDto, SpecialDayDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
+import { UpdateClientLoginDto } from './dto/update-client-login.dto';
 import { Client } from './models/client.model';
 import { ClientSpecialDay } from './models/client-special-day.model';
 import { User, UserRole } from '../users/models/user.model';
@@ -28,6 +29,8 @@ type ClientResponse = {
   phone: string | null;
   notes: string | null;
   isActive: boolean;
+  /** Логин для входа клиента — не секрет, няня видит его в карточке всегда. */
+  login: string | null;
   isInitialPasswordChanged: boolean;
 };
 
@@ -206,12 +209,50 @@ export class ClientsService {
     };
   }
 
+  async updateLoginForWorker(
+    userId: string,
+    id: string,
+    dto: UpdateClientLoginDto,
+  ): Promise<ClientResponse> {
+    const worker = await this.getWorkerByUserId(userId);
+    const client = await this.findOwnedClient(worker.id, id);
+    const account = await this.usersService.findById(client.userId);
+
+    if (!account) {
+      throw new NotFoundException('Аккаунт клиента не найден');
+    }
+
+    if (account.login === dto.login) {
+      return this.toClientResponse(client);
+    }
+
+    const busyLoginError = new ConflictException('Этот логин уже занят, придумай другой');
+    const existingUser = await this.usersService.findByLogin(dto.login);
+
+    if (existingUser) {
+      throw busyLoginError;
+    }
+
+    try {
+      await this.usersService.updateLogin(account.id, dto.login);
+    } catch (error) {
+      // Логин может быть у удалённого пользователя (findByLogin таких не видит) или занят параллельно.
+      if (error instanceof UniqueConstraintError) {
+        throw busyLoginError;
+      }
+
+      throw error;
+    }
+
+    return this.toClientResponse(await this.findOwnedClient(worker.id, id));
+  }
+
   private get clientIncludes() {
     return [
       {
         model: User,
         as: 'account',
-        attributes: ['id', 'isInitialPasswordChanged'],
+        attributes: ['id', 'login', 'isInitialPasswordChanged'],
       },
       {
         model: ClientSpecialDay,
@@ -309,6 +350,7 @@ export class ClientsService {
       phone: client.phone,
       notes: client.notes,
       isActive: client.isActive,
+      login: client.account?.login ?? null,
       isInitialPasswordChanged: client.account?.isInitialPasswordChanged ?? true,
     };
   }
