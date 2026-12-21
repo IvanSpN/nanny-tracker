@@ -235,7 +235,7 @@ function ClientWeek() {
 
       {weekOffset < 0 && (
         <Button variant="ghost" className="mb-3 h-11 w-full" onClick={() => goToWeek(0)}>
-          Вернуться к этой неделе
+          Вернуться к текущей неделе
         </Button>
       )}
 
@@ -550,7 +550,7 @@ function ErrorBox({ children }: { children: React.ReactNode }) {
 
 function getWeekCaption(weekOffset: number) {
   if (weekOffset === 0) {
-    return 'Эта неделя';
+    return 'Текущая неделя';
   }
 
   if (weekOffset === -1) {

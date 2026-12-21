@@ -224,11 +224,6 @@ function ClientDetails({ client }: { client: WorkerClient }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <EditClientDialog client={client} />
-            <ResetPasswordDialog
-              clientName={client.name}
-              isPending={resetPasswordMutation.isPending}
-              onConfirm={resetPassword}
-            />
           </div>
         </div>
       </section>
@@ -297,6 +292,12 @@ function ClientDetails({ client }: { client: WorkerClient }) {
               : 'Клиент ещё использует временный пароль'}
           </Badge>
         </div>
+
+        <ResetPasswordDialog
+          clientName={client.name}
+          isPending={resetPasswordMutation.isPending}
+          onConfirm={resetPassword}
+        />
 
         {resetPasswordMutation.error && (
           <p className="mt-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -1068,7 +1069,7 @@ function ResetPasswordDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" loading={isPending}>
+        <Button variant="outline" size="lg" className="mt-3 w-full" loading={isPending}>
           <KeyRound />
           {isPending ? 'Сбрасываем...' : 'Сбросить пароль'}
         </Button>
