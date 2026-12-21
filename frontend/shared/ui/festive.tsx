@@ -6,14 +6,12 @@ import { cn } from '@/shared/lib/utils';
 import { useFestiveStore } from '@/shared/store/use-festive-store';
 
 /**
- * Новогоднее оформление: гирлянда сверху, снег первые секунды после входа, шапка на логотипе,
+ * Новогоднее оформление: гирлянда сверху, редкий снег всё время, шапка на логотипе,
  * ёлочки в пустых состояниях. Работает с 15 декабря по 10 января (время телефона),
  * выключается в профиле. При «Уменьшении движения» в iOS снега нет, гирлянда не мигает.
  *
  * Локально (next dev) `?now=2027-01-11T00:00` подменяет «сейчас» — проверить границы сезона.
  */
-
-const SNOW_DURATION_MS = 16_000;
 
 export function isFestiveSeason(now: Date) {
   const month = now.getMonth();
@@ -98,28 +96,27 @@ export function FestiveGarland({ className }: { className?: string }) {
   );
 }
 
-const SNOWFLAKES = Array.from({ length: 22 }, (_, index) => ({
-  left: (index * 41 + 7) % 100,
-  size: 10 + ((index * 7) % 11),
-  delay: ((index * 0.53) % 4).toFixed(2),
-  duration: (7 + ((index * 1.3) % 4)).toFixed(2),
-  drift: ((index % 2 === 0 ? 1 : -1) * (12 + ((index * 5) % 24))).toFixed(0),
-  char: index % 3 === 0 ? '❅' : '❄',
-}));
+// Редкий снег: 12 снежинок, каждая падает 11–17 секунд и начинает заново.
+// Отрицательная задержка — снежинки уже «в пути» с первого кадра, без залпа при входе.
+const SNOWFLAKES = Array.from({ length: 12 }, (_, index) => {
+  const duration = 11 + ((index * 1.7) % 6);
 
-/** Снег: идёт ~16 секунд после входа в приложение и стихает. Сквозь него можно нажимать. */
+  return {
+    left: (index * 37 + 5) % 100,
+    size: 10 + ((index * 7) % 9),
+    delay: (-((index * 0.618) % 1) * duration).toFixed(2),
+    duration: duration.toFixed(2),
+    drift: ((index % 2 === 0 ? 1 : -1) * (14 + ((index * 5) % 22))).toFixed(0),
+    char: index % 3 === 0 ? '❅' : '❄',
+  };
+});
+
+/** Снег: тихо идёт всё время, сквозь него можно нажимать. */
 export function FestiveSnow() {
   const festive = useFestive();
   const reduceMotion = usePrefersReducedMotion();
-  const [isFalling, setIsFalling] = React.useState(true);
 
-  React.useEffect(() => {
-    const timer = window.setTimeout(() => setIsFalling(false), SNOW_DURATION_MS);
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  if (!festive || reduceMotion || !isFalling) {
+  if (!festive || reduceMotion) {
     return null;
   }
 

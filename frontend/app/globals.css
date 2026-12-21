@@ -436,8 +436,7 @@ summary,
   will-change: transform, opacity;
   animation-name: festive-snow-fall;
   animation-timing-function: linear;
-  animation-iteration-count: 1;
-  animation-fill-mode: both;
+  animation-iteration-count: infinite;
 }
 
 .dark .festive-snowflake {
