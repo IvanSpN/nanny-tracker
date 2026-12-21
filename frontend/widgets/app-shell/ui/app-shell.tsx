@@ -13,6 +13,7 @@ import { ClientsScreen } from '@/features/clients/ui/clients-screen';
 import { ProfileScreen } from '@/features/profile/ui/profile-screen';
 import { StatisticsScreen } from '@/features/statistics/ui/statistics-screen';
 import { WorkerScheduleScreen } from '@/features/worker-schedule/ui/worker-schedule-screen';
+import { YearRecapHost } from '@/features/year-recap/ui/year-recap-entry';
 import { ApiError } from '@/shared/api/http-client';
 import { cn } from '@/shared/lib/utils';
 import { useNavigationStore, type WorkerTab } from '@/shared/store/use-navigation-store';
@@ -135,6 +136,8 @@ export function AppShell() {
         <main className="min-w-0 flex-1 pt-[env(safe-area-inset-top)] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-[calc(2rem+env(safe-area-inset-bottom))]">
           <WorkerScreenContent activeTab={workerTab} />
         </main>
+
+        <YearRecapHost />
 
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden">
           <div className="mx-auto grid max-w-md grid-cols-4 gap-1">

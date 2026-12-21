@@ -56,6 +56,7 @@ import {
 } from '@/entities/work-session/api/work-session.mutations';
 import { useWorkSessionsQuery } from '@/entities/work-session/api/work-session.queries';
 import type { WorkSession, WorkSessionRateType } from '@/entities/work-session/model/types';
+import { YearRecapBanner } from '@/features/year-recap/ui/year-recap-entry';
 import { getApiErrorMessage } from '@/shared/api/http-client';
 import {
   addDays,
@@ -217,6 +218,8 @@ export function WorkerScheduleScreen() {
         }
       }}
     >
+      <YearRecapBanner />
+
       <div className="mb-4">
         <p className="text-sm font-medium text-muted-foreground">Расписание</p>
         <h1 className="text-2xl font-semibold tracking-normal">

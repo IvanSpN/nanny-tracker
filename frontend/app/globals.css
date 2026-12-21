@@ -345,3 +345,65 @@ summary,
     animation-duration: 1ms;
   }
 }
+
+/* «Итоги года» (features/year-recap): полоска прогресса, появление слайда, конфетти. */
+.recap-progress {
+  width: 0;
+  animation-name: recap-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes recap-progress {
+  to {
+    width: 100%;
+  }
+}
+
+.recap-slide-in {
+  animation: recap-slide-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes recap-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+.recap-float {
+  animation: recap-float 3.2s ease-in-out infinite;
+}
+
+@keyframes recap-float {
+  50% {
+    transform: translateY(-8px) rotate(-3deg);
+  }
+}
+
+.recap-confetti-piece {
+  position: absolute;
+  top: -5%;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation-name: recap-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes recap-confetti-fall {
+  to {
+    top: 105%;
+    rotate: 540deg;
+    translate: 24px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recap-slide-in,
+  .recap-float {
+    animation: none;
+  }
+}
