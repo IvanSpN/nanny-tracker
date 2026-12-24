@@ -34,10 +34,10 @@ export function AuthScreen() {
   const registerForm = useForm<RegisterWorkerFormValues>({
     resolver: zodResolver(registerWorkerSchema),
     defaultValues: {
-      name: 'Айгуль',
-      email: 'aigul@example.com',
-      login: 'aigul_worker',
-      password: 'password',
+      name: '',
+      email: '',
+      login: '',
+      password: '',
       phone: '',
     },
   });
@@ -134,16 +134,36 @@ export function AuthScreen() {
                     <div className="space-y-2">
                       <Label htmlFor="name">Имя</Label>
                       <Input id="name" {...registerForm.register('name')} />
+                      {registerForm.formState.errors.name && (
+                        <p className="text-xs text-destructive">
+                          {registerForm.formState.errors.name.message}
+                        </p>
+                      )}
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="register-login">Логин</Label>
-                      <Input id="register-login" {...registerForm.register('login')} />
+                      <Input
+                        id="register-login"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        {...registerForm.register('login')}
+                      />
+                      {registerForm.formState.errors.login && (
+                        <p className="text-xs text-destructive">
+                          {registerForm.formState.errors.login.message}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" type="email" {...registerForm.register('email')} />
+                    {registerForm.formState.errors.email && (
+                      <p className="text-xs text-destructive">
+                        {registerForm.formState.errors.email.message}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -158,6 +178,11 @@ export function AuthScreen() {
                       type="password"
                       {...registerForm.register('password')}
                     />
+                    {registerForm.formState.errors.password && (
+                      <p className="text-xs text-destructive">
+                        {registerForm.formState.errors.password.message}
+                      </p>
+                    )}
                   </div>
 
                   {registerWorkerMutation.error && (

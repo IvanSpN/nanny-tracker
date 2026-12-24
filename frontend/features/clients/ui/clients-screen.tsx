@@ -372,8 +372,8 @@ function AddClientDialog({ onCreated }: { onCreated: (client: WorkerClient) => v
     resolver: zodResolver(createClientSchema),
     defaultValues: {
       name: '',
-      regularRate: 1500,
-      weekendRate: 2000,
+      regularRate: '',
+      weekendRate: '',
       specialDays: [],
       notes: '',
     },
@@ -441,10 +441,20 @@ function AddClientDialog({ onCreated }: { onCreated: (client: WorkerClient) => v
               <div className="space-y-2">
                 <Label htmlFor="regular-rate">Будни</Label>
                 <Input id="regular-rate" type="number" {...form.register('regularRate')} />
+                {form.formState.errors.regularRate && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.regularRate.message}
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="weekend-rate">Выходные</Label>
                 <Input id="weekend-rate" type="number" {...form.register('weekendRate')} />
+                {form.formState.errors.weekendRate && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.weekendRate.message}
+                  </p>
+                )}
               </div>
             </div>
 
