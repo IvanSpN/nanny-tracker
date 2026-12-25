@@ -1,0 +1,2 @@
+*.sh text eol=lf
+docker/backup/crontab text eol=lf

@@ -1,0 +1,3 @@
+# Время — по TZ контейнера (BACKUP_TZ в docker-compose.yml)
+30 3 * * * nanny-backup backup nightly >/proc/1/fd/1 2>&1
+30 4 * * 0 nanny-backup check >/proc/1/fd/1 2>&1

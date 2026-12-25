@@ -102,6 +102,35 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
 
+  backup:
+    build:
+      context: ./docker/backup
+    container_name: nanny_tracker_backup
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: ${BACKUP_TZ:-Asia/Almaty}
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      RCLONE_CONFIG: /config/rclone.conf
+      RESTIC_PASSWORD_FILE: /config/restic-password
+      RESTIC_REPOSITORY: rclone:gdrive:nanny-tracker-backup
+      RESTIC_CACHE_DIR: /config/cache
+    volumes:
+      - backup_config:/config
+    healthcheck:
+      test: ["CMD", "nanny-backup", "health"]
+      interval: 10m
+      timeout: 10s
+      retries: 1
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  backup_config:
   pgadmin_data:

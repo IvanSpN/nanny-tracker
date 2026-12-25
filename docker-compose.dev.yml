@@ -3,6 +3,10 @@ services:
     profiles:
       - nginx
 
+  backup:
+    profiles:
+      - backup
+
   backend:
     build:
       context: ./backend

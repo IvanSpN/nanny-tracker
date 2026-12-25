@@ -87,6 +87,24 @@ jobs:
             echo "==> Starting database services"
             docker compose up -d postgres pgadmin
 
+            echo "==> Backing up database before migrations"
+            timeout 300s docker compose build --progress=plain backup
+            docker rm -f nanny_tracker_backup_ci >/dev/null 2>&1 || true
+
+            set +e
+            timeout 900s docker compose run --rm -T --name nanny_tracker_backup_ci backup backup deploy < /dev/null
+            backup_status=$?
+            set -e
+
+            # 3 = бэкап ещё не настроен (docker/backup/README.md). Любая другая ошибка останавливает деплой до миграций.
+            if [ "$backup_status" -eq 3 ]; then
+              echo "::warning::Бэкап базы не настроен, миграции пойдут без копии"
+            elif [ "$backup_status" -ne 0 ]; then
+              docker rm -f nanny_tracker_backup_ci >/dev/null 2>&1 || true
+              echo "::error::Бэкап базы не удался, деплой остановлен до миграций"
+              exit "$backup_status"
+            fi
+
             echo "==> Building and running migrations"
             timeout 300s docker compose --profile migrate build --progress=plain migrate
 
@@ -114,7 +132,7 @@ jobs:
             timeout 900s docker compose build --progress=plain --no-cache frontend
 
             echo "==> Recreating application containers"
-            docker compose up -d --force-recreate backend frontend nginx
+            docker compose up -d --force-recreate backend frontend nginx backup
 
             docker compose ps
           EOF
