@@ -5,6 +5,7 @@ set -euo pipefail
 NOT_CONFIGURED=3
 DUMP_NAME=nanny-tracker.dump
 LAST_SUCCESS=/config/last-success
+LAST_CHECK=/config/last-check
 WORK_DIR=
 
 log() { echo "[$(date '+%F %T')] $*"; }
@@ -168,6 +169,25 @@ SQL
   log "База восстановлена. Прежняя сохранена как $old"
 }
 
+cmd_check() {
+  require_config
+  run_restic check --read-data-subset=25%
+  touch "$LAST_CHECK"
+}
+
+# Смотрим не на локальные отметки, а на сам Диск: так видно и удалённую папку, и отозванный доступ
+cmd_verify() {
+  require_config
+  local snapshots newest age
+  snapshots=$(run_restic snapshots --tag nightly --json) || die "Google Диск или хранилище недоступны"
+  newest=$(jq -r 'map(.time) | max // empty' <<< "$snapshots")
+  [ -n "$newest" ] || die "на Диске нет ночных копий"
+  age=$((($(date +%s) - $(date -d "$newest" +%s)) / 3600))
+  [ "$age" -lt 26 ] || die "последней ночной копии уже $age ч"
+  [ -n "$(find "$LAST_CHECK" -mmin -11520 2>/dev/null)" ] || die "проверка целостности не проходила больше 8 дней"
+  log "Бэкап в порядке: последней ночной копии $age ч"
+}
+
 command=${1:-cron}
 shift || true
 case "$command" in
@@ -175,9 +195,10 @@ case "$command" in
   setup) cmd_setup ;;
   backup) cmd_backup "$@" ;;
   list) require_config; run_restic snapshots ;;
-  check) require_config; run_restic check --read-data-subset=25% ;;
+  check) cmd_check ;;
+  verify) cmd_verify ;;
   test) cmd_test "$@" ;;
   restore) cmd_restore "$@" ;;
   health) [ -n "$(find "$LAST_SUCCESS" -mmin -1560 2>/dev/null)" ] ;;
-  *) die "команды: setup, backup, list, check, test, restore" ;;
+  *) die "команды: setup, backup, list, check, verify, test, restore" ;;
 esac

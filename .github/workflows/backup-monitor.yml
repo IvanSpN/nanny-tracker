@@ -1,0 +1,58 @@
+name: Проверка бэкапа
+
+# Упавшая задача = письмо от GitHub. Инструкция: docker/backup/README.md
+on:
+  schedule:
+    # 09:00 по Астане, после ночной копии в 03:30
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Пробная тревога (задача упадёт специально)
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+
+jobs:
+  verify:
+    name: Свежая ли копия
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # GitHub отключает расписание публичного репозитория после 60 дней без коммитов. Повторное включение сбрасывает счётчик.
+      - name: Keep schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/backup-monitor.yml/enable"
+
+      - name: Test alert
+        if: ${{ inputs.test_alert }}
+        run: |
+          echo "::error::Пробная тревога: бэкап в порядке, проверяем письма"
+          exit 1
+
+      - name: Prepare SSH key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: Verify backup
+        run: |
+          verify() {
+            ssh-keyscan -t ed25519 -H "${{ secrets.SERVER_HOST }}" > ~/.ssh/known_hosts &&
+              ssh -T -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o ConnectTimeout=30 -o ServerAliveInterval=30 \
+                "${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}" \
+                'docker exec nanny_tracker_backup nanny-backup verify' < /dev/null
+          }
+
+          # Вторая попытка — на случай деплоя или короткого сбоя сети
+          verify && exit 0
+          echo "Не получилось, повтор через 5 минут"
+          sleep 300
+          verify && exit 0
+          echo "::error::Бэкап базы не в порядке, причина в логе выше"
+          exit 1
