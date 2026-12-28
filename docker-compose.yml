@@ -130,6 +130,25 @@ services:
       postgres:
         condition: service_healthy
 
+  # Только для настройки: сеть хоста нужна, чтобы вход в Google дошёл до rclone через SSH-туннель
+  backup-setup:
+    build:
+      context: ./docker/backup
+    image: nanny-tracker-backup
+    profiles:
+      - backup-setup
+    network_mode: host
+    environment:
+      TZ: ${BACKUP_TZ:-Asia/Almaty}
+      RCLONE_CONFIG: /config/rclone.conf
+      RESTIC_PASSWORD_FILE: /config/restic-password
+      RESTIC_REPOSITORY: rclone:gdrive:nanny-tracker-backup
+      RESTIC_CACHE_DIR: /config/cache
+    volumes:
+      - backup_config:/config
+    command: setup
+    restart: "no"
+
 volumes:
   postgres_data:
   backup_config:

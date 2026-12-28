@@ -27,32 +27,30 @@ run_restic() { restic --retry-lock 10m "$@"; }
 cmd_setup() {
   [ -t 0 ] || die "setup нужно запускать в интерактивном терминале"
   umask 077
-  local client_id client_secret blob token pass1 pass2 probe
+  local client_id client_secret pass1 pass2 answer=y new="$RCLONE_CONFIG.new"
 
-  if [ -s "$RCLONE_CONFIG" ]; then
-    read -rp "Google Диск уже подключён. Подключить заново? [y/N] " probe
-  else
-    probe=y
+  if grep -qs '^token = {' "$RCLONE_CONFIG"; then
+    read -rp "Google Диск уже подключён. Подключить заново? [y/N] " answer
   fi
 
-  if [ "$probe" = y ] || [ "$probe" = Y ]; then
+  if [ "$answer" = y ] || [ "$answer" = Y ]; then
     read -rp "Client ID: " client_id
     read -rsp "Client secret (не отображается): " client_secret; echo
     [ -n "$client_id" ] && [ -n "$client_secret" ] || die "нужны и Client ID, и Client secret"
+    echo
+    echo "Сейчас появится ссылка http://127.0.0.1:53682/... Открой её в браузере на своём компьютере и войди в Google."
+    echo
+    # Рабочий конфиг заменяем только после успешного входа. stdout прячем: там ключ и токен, ссылка идёт в stderr.
     # drive.file: rclone видит только файлы, которые создал сам
-    blob=$(jq -nc --arg id "$client_id" --arg secret "$client_secret" \
-      '{client_id: $id, client_secret: $secret, scope: "drive.file"}' | base64 -w0 | tr '+/' '-_' | tr -d '=')
-    echo
-    echo "На своём компьютере выполни команду, войди в Google и скопируй строку между стрелками:"
-    echo
-    echo "rclone authorize \"drive\" \"$blob\""
-    echo
-    read -rsp "Вставь строку сюда (не отображается): " token; echo
-    [ -n "$token" ] || die "строка пустая"
-    rclone config create gdrive drive \
-      client_id="$client_id" client_secret="$client_secret" scope=drive.file \
-      config_is_local=false config_token="$token" >/dev/null
-    rclone lsd gdrive: >/dev/null || die "Google Диск не отвечает, запусти setup ещё раз"
+    rm -f "$new"
+    if ! RCLONE_CONFIG="$new" rclone config create gdrive drive \
+        client_id="$client_id" client_secret="$client_secret" scope=drive.file >/dev/null ||
+      ! grep -q '^token = {' "$new" ||
+      ! RCLONE_CONFIG="$new" rclone lsd gdrive: >/dev/null; then
+      rm -f "$new"
+      die "Google Диск не подключился, запусти setup ещё раз"
+    fi
+    mv "$new" "$RCLONE_CONFIG"
     log "Google Диск подключён"
   fi
 
