@@ -24,6 +24,18 @@ require_config() {
 
 run_restic() { restic --retry-lock 10m "$@"; }
 
+# rclone печатает ещё и адрес без /auth: открыть его — значит сорвать вход. Показываем только нужную ссылку.
+show_login_link() {
+  local line
+  while IFS= read -r line; do
+    if [[ $line =~ http://[^[:space:]]+/auth\?state=[^[:space:]]+ ]]; then
+      printf '\nОткрой эту ссылку в браузере на своём компьютере и войди в Google:\n\n%s\n\nЖду вход...\n' "${BASH_REMATCH[0]}"
+    elif [[ $line == Description:* ]]; then
+      echo "$line"
+    fi
+  done
+}
+
 cmd_setup() {
   [ -t 0 ] || die "setup нужно запускать в интерактивном терминале"
   umask 077
@@ -37,14 +49,11 @@ cmd_setup() {
     read -rp "Client ID: " client_id
     read -rsp "Client secret (не отображается): " client_secret; echo
     [ -n "$client_id" ] && [ -n "$client_secret" ] || die "нужны и Client ID, и Client secret"
-    echo
-    echo "Сейчас появится ссылка http://127.0.0.1:53682/... Открой её в браузере на своём компьютере и войди в Google."
-    echo
-    # Рабочий конфиг заменяем только после успешного входа. stdout прячем: там ключ и токен, ссылка идёт в stderr.
+    # Рабочий конфиг заменяем только после успешного входа. stdout прячем: там ключ и токен.
     # drive.file: rclone видит только файлы, которые создал сам
     rm -f "$new"
     if ! RCLONE_CONFIG="$new" rclone config create gdrive drive \
-        client_id="$client_id" client_secret="$client_secret" scope=drive.file >/dev/null ||
+        client_id="$client_id" client_secret="$client_secret" scope=drive.file >/dev/null 2> >(show_login_link >&2) ||
       ! grep -q '^token = {' "$new" ||
       ! RCLONE_CONFIG="$new" rclone lsd gdrive: >/dev/null; then
       rm -f "$new"
